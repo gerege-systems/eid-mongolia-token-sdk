@@ -3,8 +3,8 @@
 # included) at the tagged commit, ONLY on GitHub-hosted runners (macos-15, windows-latest, ubuntu-24.04 — no runner
 # variables here), and attaches to the GitHub Release of the tag:
 #
-#   eid-token-test-macos.zip, eid-token-test-windows-x64.zip, eid-token-test-windows-x86.zip (command-line tool + x86
-#   module, for 32-bit hosts), SHA256SUMS (the three SHA-256 are also in the release text)
+#   eid-token-test-macos.zip, eid-token-test-windows-x64.zip (x64 app and command-line tool, and x86\ — the
+#   command-line tool + x86 module, for 32-bit hosts), SHA256SUMS (the two SHA-256 are also in the release text)
 #
 # Guards: dispatched from refs/heads/main; the tag is v<x.y.z>[-pre] and that version (tag without v) is what both builds
 # are stamped with — each build fails if its binaries report anything else; the tag already exists and its commit is on main (ancestor of origin/main);
@@ -105,10 +105,6 @@ jobs:
         with:
           name: eid-token-test-windows-x64
           path: dist
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
-        with:
-          name: eid-token-test-windows-x86
-          path: dist
       - name: SHA256SUMS
         shell: bash
         working-directory: dist
@@ -116,8 +112,7 @@ jobs:
           set -eu
           test -f eid-token-test-macos.zip
           test -f eid-token-test-windows-x64.zip
-          test -f eid-token-test-windows-x86.zip
-          sha256sum eid-token-test-macos.zip eid-token-test-windows-x64.zip eid-token-test-windows-x86.zip > SHA256SUMS
+          sha256sum eid-token-test-macos.zip eid-token-test-windows-x64.zip > SHA256SUMS
           cat SHA256SUMS
       - name: GitHub Release
         shell: bash
@@ -138,9 +133,9 @@ jobs:
               echo "::error::tag $TAG now points at $sha, not at the built commit $BUILT — nothing published"; exit 1
             fi
           }
-          files=(eid-token-test-macos.zip eid-token-test-windows-x64.zip eid-token-test-windows-x86.zip SHA256SUMS)
+          files=(eid-token-test-macos.zip eid-token-test-windows-x64.zip SHA256SUMS)
           {
-            echo "eID Mongolia token SDK $TAG ($BUILT) — macOS and Windows test apps, eid-token-check, OpenSC PKCS#11 module (Windows: x64, and x86 for 32-bit hosts in eid-token-test-windows-x86.zip)."
+            echo "eID Mongolia token SDK $TAG ($BUILT) — macOS and Windows test apps, eid-token-check, OpenSC PKCS#11 module. The Windows zip holds the x64 app and eid-token-check, and in its x86 folder eid-token-check with the x86 module for 32-bit hosts."
             echo
             echo "SHA-256 (also in SHA256SUMS):"
             echo

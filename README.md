@@ -17,8 +17,7 @@ eID USB токеноос (ePass2003, PKCS#15, OpenSC) гэрчилгээ унш�
 
 - Releases (сүүлийн хувилбар): <https://github.com/gerege-systems/eid-mongolia-token-sdk/releases/latest>
 - Windows: <https://github.com/gerege-systems/eid-mongolia-token-sdk/releases/latest/download/eid-token-test-windows-x64.zip>
-- Windows, 32-bit програмд (зөвхөн `eid-token-check` + x86 модуль):
-  <https://github.com/gerege-systems/eid-mongolia-token-sdk/releases/latest/download/eid-token-test-windows-x86.zip>
+  (32-bit програмд зориулсан `eid-token-check` + x86 модуль нь мөн энэ zip-ийн `x86\` хавтсанд)
 - macOS: <https://github.com/gerege-systems/eid-mongolia-token-sdk/releases/latest/download/eid-token-test-macos.zip>
 - Checksum: <https://github.com/gerege-systems/eid-mongolia-token-sdk/releases/latest/download/SHA256SUMS>
 
@@ -30,7 +29,7 @@ eID USB токеноос (ePass2003, PKCS#15, OpenSC) гэрчилгээ унш�
 | macOS, браузераар татсан | [macOS B](#macos-b-браузераар-татах) |
 | Эх кодоос өөрөө бүтээнэ | [Windows C](#windows-c-эх-кодоос-бүтээх), [macOS C](#macos-c-эх-кодоос-бүтээх) → §4 |
 | Зөвхөн command-line хэрэгсэл | [Command-line хэрэгсэл](#command-line-хэрэгсэл-суулгах-шаардлагагүй) |
-| Танай програм 32-bit (x86) процесс | `eid-token-test-windows-x86.zip` — [§5.1](#51-тараах-файлууд) |
+| Танай програм 32-bit (x86) процесс | Windows zip-ийн `x86\` хавтас — [§5.1](#51-тараах-файлууд) |
 | Өөрийн системд токеноор нэвтрэлт нэмнэ | [§5](#5-module-ийг-өөрийн-апп-д-ашиглах), [§6](#6-сервер-дээрх-нэвтрэлтийн-шалгалт-норматив) |
 
 ## Агуулга
@@ -223,8 +222,8 @@ Settings → Privacy & Security → «Open Anyway». `eid-token-check`-ийн п
   `.\eid-token-test-windows-x64\eid-token-check\eid-token-check.exe`; Windows A-аар (Extract All) задалсан бол
   `eid-token-test-windows-x64\` нэг түвшин нэмэгдэнэ:
   `<задалсан газар>\eid-token-test-windows-x64\eid-token-test-windows-x64\eid-token-check\eid-token-check.exe`;
-- Windows, 32-bit (x86): `eid-token-test-windows-x86.zip` — апп-гүй, зөвхөн
-  `eid-token-test-windows-x86\eid-token-check\eid-token-check.exe` (32-bit процесс, хажуудаа x86
+- Windows, 32-bit (x86): мөн тэр zip-ийн `x86\` хавтас — апп-гүй, зөвхөн
+  `eid-token-test-windows-x64\x86\eid-token-check\eid-token-check.exe` (32-bit процесс, хажуудаа x86
   `opensc-pkcs11.dll`). 32-bit програмд модулийг ачаалж чадах эсэхийг шалгахад;
 - macOS: `eid-token-test-macos/eid-token-check/eid-token-check` (хажуудаа `opensc-pkcs11.so`, `libopensc.12.dylib`,
   `trust/`).
@@ -257,7 +256,7 @@ Settings → Privacy & Security → «Open Anyway». `eid-token-check`-ийн п
 
 ### Татсан файлыг шалгах
 
-Release бүрт гурван zip (macOS, Windows x64, Windows x86) ба `SHA256SUMS` хавсаргагдана (zip бүрийн SHA-256 нь
+Release бүрт хоёр zip (macOS; Windows — x64 апп ба CLI, `x86\` дотор 32-bit CLI) ба `SHA256SUMS` хавсаргагдана (zip бүрийн SHA-256 нь
 release-ийн тайлбарт ч бий). Тулгах
 команд: macOS — `shasum -a 256 -c SHA256SUMS --ignore-missing` ([macOS A](#macos-a-terminal-аар-татах)), Windows —
 PowerShell `Get-FileHash` ([Windows B](#windows-b-powershell-ээр-татах), 2-р алхам). Checksum нь зөвхөн **татсан файл
@@ -317,7 +316,7 @@ cd windows
 dotnet test tests/EidTokenTest.Tests/EidTokenTest.Tests.csproj -c Release
 dotnet publish src/EidTokenTest.App/EidTokenTest.App.csproj -c Release -p:Platform=x64 -o out
 dotnet publish src/EidTokenTest.Cli/EidTokenTest.Cli.csproj -c Release -r win-x64 --self-contained true -o out\eid-token-check
-dotnet publish src/EidTokenTest.Cli/EidTokenTest.Cli.csproj -c Release -r win-x86 --self-contained true -o out-x86\eid-token-check   # 32-bit, x86 модультай
+dotnet publish src/EidTokenTest.Cli/EidTokenTest.Cli.csproj -c Release -r win-x86 --self-contained true -o out\x86\eid-token-check   # 32-bit, x86 модультай
 ```
 
 `opensc-pkcs11.dll` (`third_party/opensc/`) апп-ийн `opensc\` дэд хавтсанд, CLI-ийн хажууд автоматаар хуулагдана.
@@ -344,7 +343,7 @@ dotnet publish src/EidTokenTest.Cli/EidTokenTest.Cli.csproj -c Release -r win-x8
 | Платформ | Файл | Тэмдэглэл |
 |---|---|---|
 | Windows x64 | `opensc-pkcs11.dll` (`eid-token-test-windows-x64.zip`: `opensc\` ба `eid-token-check\`) | OpenSC 0.26.1 албан ёсны release (`win64.msi`)-ийн DLL, өөрчлөлтгүй, SHA-256 `6c1eb3705a477fbec73cf007b6f868c77cb8a58b902fab9f6d884570c9c4e68e`. Зөвхөн Windows-ийн системийн DLL-ээс хамаарна. **Зөвхөн 64-bit процесс** ачаална. |
-| Windows x86 | `opensc-pkcs11.dll` (`eid-token-test-windows-x86.zip`: `eid-token-check\`) | OpenSC 0.26.1 албан ёсны release (`win32.msi`)-ийн DLL, өөрчлөлтгүй, SHA-256 `5faa2abf95485a14aefb4278ed28ea0c5b2b67009a5fc05a65126e9e9e27f427`. Зөвхөн Windows-ийн системийн DLL-ээс хамаарна. **Зөвхөн 32-bit процесс** ачаална (64-bit Windows дээр WOW64). |
+| Windows x86 | `opensc-pkcs11.dll` (`eid-token-test-windows-x64.zip`: `x86\eid-token-check\`) | OpenSC 0.26.1 албан ёсны release (`win32.msi`)-ийн DLL, өөрчлөлтгүй, SHA-256 `5faa2abf95485a14aefb4278ed28ea0c5b2b67009a5fc05a65126e9e9e27f427`. Зөвхөн Windows-ийн системийн DLL-ээс хамаарна. **Зөвхөн 32-bit процесс** ачаална (64-bit Windows дээр WOW64). |
 | macOS | `opensc-pkcs11.so` + `libopensc.12.dylib` | `opensc-pkcs11.so` нь `libopensc.12.dylib`-ийг `@loader_path`-аас ачаална — **хоёуланг нэг хавтсанд**. OpenSSL static. Universal, macOS 14+. |
 
 Бүгдэд нь `COPYING` (LGPL-2.1) ба OpenSSL-ийн лицензийг хамт тараана (§9).
@@ -755,7 +754,7 @@ Get-Content pin.txt | .\eid-token-check.exe --module .\opensc-pkcs11.dll --seria
 | exe олдохгүй / zip дотор зөвхөн `.sln`, `src`, `tests` байна | Эх кодын архив (GitHub-ийн «Code → Download ZIP») татсан байна — бэлэн апп тэнд байхгүй. Releases-ээс ав: <https://github.com/gerege-systems/eid-mongolia-token-sdk/releases/latest> ([Суулгах — аль замаар вэ](#суулгах--аль-замаар-вэ)). |
 | Windows: апп эхлэхгүй, чимээгүй гацсан мэт | «Unblock»-гүй задалсан файл: Windows анхааруулгын цонхонд («Open File - Security Warning» эсвэл «Windows protected your PC») хариулт хүлээж байна, хариулах хүртэл апп эхлэхгүй; дэлгэц харагдахгүй үед (ssh, дэлгэцгүй алсын холболт) цонх харагдахгүй. Дэлгэц дээрх цонхонд хариул, эсвэл тэр хавтсанд `Get-ChildItem -Recurse \| Unblock-File` ([Windows A](#windows-a-браузераар-татах)). |
 | «Токен олдсонгүй» / exit 3 | Токен USB-д залгаатай эсэх; өөр програм токеныг онцгой (exclusive) эзэмшиж байвал хаагаад «Дахин унших». Windows: Smart Card service (`SCardSvr`) асаалттай эсэх. `--serial`-ийн утга жагсаалтынхтай яг таарах эсэх. |
-| PKCS#11 модулийг ачаалж чадсангүй / exit 3 | Зам зөв эсэх; macOS: `libopensc.12.dylib` `opensc-pkcs11.so`-тэй нэг хавтсанд байх; quarantine ([§3 macOS B](#macos-b-браузераар-татах) — анхны ажиллуулалтаас өмнө). Windows: модулийн bitness процесстой таарах ёстой — 32-bit процесс x64 модулийг (64-bit нь x86-г) ачаалж чадахгүй; 32-bit програмд `eid-token-test-windows-x86.zip`-ийн x86 модулийг ашигла ([§5.1](#51-тараах-файлууд)). |
+| PKCS#11 модулийг ачаалж чадсангүй / exit 3 | Зам зөв эсэх; macOS: `libopensc.12.dylib` `opensc-pkcs11.so`-тэй нэг хавтсанд байх; quarantine ([§3 macOS B](#macos-b-браузераар-татах) — анхны ажиллуулалтаас өмнө). Windows: модулийн bitness процесстой таарах ёстой — 32-bit процесс x64 модулийг (64-bit нь x86-г) ачаалж чадахгүй; 32-bit програмд Windows zip-ийн `x86\eid-token-check\` дахь x86 модулийг ашигла ([§5.1](#51-тараах-файлууд)). |
 | eid-token-check хариу өгөхгүй гацсан (macOS) | Татсан (quarantine-тэй) ad-hoc build-ийг анх ажиллуулахад Gatekeeper процессыг `main`-аас ӨМНӨ барьж, Mac-ийн дэлгэц дээр «Apple could not verify …» цонхонд хариулахыг хүлээнэ — ssh / дэлгэцгүй үед чимээгүй гацсан мэт. Гацсаны дараа quarantine арилгах нь тэр процессыг суллахгүй. Засах: Mac-ийн дэлгэц дээрх цонхыг хаах (эсвэл гацсан процессыг зогсоох) → zip-ийг дахин задлах → `xattr -dr com.apple.quarantine <zip эсвэл задалсан хавтас>` → дахин ажиллуулах. Эсвэл `curl` / `gh release download`-оор татах, эсвэл эх кодоос бүтээх (§4). |
 | Аппын цонх хоосон эсвэл «эхэлж чадсангүй» алдааны цонх | Апп эхлэх үеийн алдааг дэлгэцэнд (алдааны цонх эсвэл message box) ба лог файлд бичнэ: Windows — `eid-token-test.exe`-ийн хажуудах `eid-token-test.log` (хавтас бичигдэхгүй бол `%TEMP%`), macOS — `~/Library/Logs/eid-token-test.log` (`EID_TOKEN_TEST_LOG`-оор өөр зам заана). Амжилттай эхэлбэл `main page loaded` мөр бичигдэнэ. Windows: zip-ийг бүтнээр нь задал (`resources.pri`, `*.xbf` файлууд exe-ийн хажууд байх ёстой). |
 | Windows: цонх гарсан ч дотор нь цагаан / хоосон (алсын / дэлгэцгүй компьютер) | Дэлгэц унтарсан (power off) үед Windows цонхны агуулгыг дэлгэц сэрэх хүртэл зурдаггүй — аппын алдаа биш. Дэлгэцийг сэрээ (эсвэл алсын сессээр холбогд); лог дахь `main page loaded` мөр апп хэвийн ачаалсныг харуулна. |
@@ -784,7 +783,7 @@ Get-Content pin.txt | .\eid-token-check.exe --module .\opensc-pkcs11.dll --seria
   OpenSC 0.26.1-ийн албан ёсны release-ийн файл (`windows/third_party/opensc/README.md`).
 - **OpenSSL** — macOS-ийн module-д **OpenSSL 3.5.9** static-аар холбогдсон (Apache License 2.0); Windows-ийн DLL-үүд (x64, x86)
   **OpenSSL 1.1**-ийг агуулна (OpenSSL License + SSLeay License). Бичвэр: macOS zip-ийн `licenses/`, Windows-ийн
-  `opensc\OPENSSL-LICENSE.txt` ба `eid-token-check\OPENSSL-LICENSE.txt`.
+  `opensc\OPENSSL-LICENSE.txt`, `eid-token-check\OPENSSL-LICENSE.txt` ба `x86\eid-token-check\OPENSSL-LICENSE.txt`.
 
 ### Хязгаарлалт
 
