@@ -32,19 +32,19 @@ PowerShell-ээр —
 | `opensc\opensc-pkcs11.dll`, `opensc\COPYING`, `opensc\OPENSSL-LICENSE.txt` | OpenSC 0.26.1 PKCS#11 модуль ба лиценз |
 | `eid-token-check\eid-token-check.exe` (+ runtime) | Command-line хэрэгсэл, self-contained (win-x64) |
 | `eid-token-check\opensc-pkcs11.dll`, `COPYING`, `OPENSSL-LICENSE.txt` | Ижил модуль, хэрэгслийн хажууд |
+| `x86\eid-token-check\` | 32-bit програмд: x86 command-line хэрэгсэл ба x86 модуль ([доор](#x86-хавтас--32-bit-програмд)) |
 | `README.md`, `README-windows.md`, `trust\` | Гарын авлага, энэ файл, итгэлийн гэрчилгээнүүд |
 
-## Zip (`eid-token-test-windows-x86.zip`) — 32-bit програмд
+## `x86\` хавтас — 32-bit програмд
 
-Танай програм 32-bit процесс бол x64 модуль ачаалагдахгүй — энэ zip-ийн x86 модулийг ашигла (bitness нь Windows-оос
-биш, модулийг ачаалж буй процессоос хамаарна; дэлгэрэнгүй — үндсэн README §5.1). Тест апп (WinUI) энд **байхгүй**,
-зөвхөн command-line хэрэгсэл. Zip доторх `eid-token-test-windows-x86\`:
+Танай програм 32-bit процесс бол x64 модуль ачаалагдахгүй — zip-ийн `x86\` хавтасны x86 модулийг ашигла (bitness нь
+Windows-оос биш, модулийг ачаалж буй процессоос хамаарна; дэлгэрэнгүй — үндсэн README §5.1). Тест апп (WinUI) x86-д
+**байхгүй**, зөвхөн command-line хэрэгсэл. `eid-token-test-windows-x64\x86\`:
 
 | Зам | Юу вэ |
 |---|---|
 | `eid-token-check\eid-token-check.exe` (+ runtime) | Command-line хэрэгсэл, self-contained (win-x86, 32-bit процесс) |
 | `eid-token-check\opensc-pkcs11.dll`, `COPYING`, `OPENSSL-LICENSE.txt` | OpenSC 0.26.1 PKCS#11 модуль (x86, SHA-256 `5faa2abf…f427`) ба лиценз |
-| `README.md`, `README-windows.md`, `LICENSE`, `trust\` | x64 zip-тэй ижил |
 
 `eid-token-check.exe --module opensc-pkcs11.dll` (хавтас дотроос) токенуудыг жагсаана — энэ нь x86 модуль 32-bit
 процесст ачаалагдаж буйг шууд харуулна.
