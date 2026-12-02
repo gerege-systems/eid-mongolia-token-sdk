@@ -1,12 +1,16 @@
 # token-sdk-windows: «eID Token Test» for Windows and `eid-token-check.exe`.
 #
 #   unit tests — windows/tests/EidTokenTest.Tests (fixtures generated in the tests; no network, no token)
-#   publish    — the WinUI 3 app (self-contained, x64) and the command-line tool (self-contained, win-x64)
+#   publish    — the WinUI 3 app (self-contained, x64) and the command-line tool (self-contained, win-x64 and win-x86)
 #   ui smoke   — the published app from a clean folder, checked through UI Automation; XAML resources in the package
 #   artifact   — eid-token-test-windows-x64 (holds eid-token-test-windows-x64.zip):
 #                  eid-token-test-windows-x64/
 #                    eid-token-test.exe + .NET / Windows App SDK runtime, opensc\{opensc-pkcs11.dll, COPYING, OPENSSL-LICENSE.txt}
 #                    eid-token-check\{eid-token-check.exe + .NET runtime, opensc-pkcs11.dll, COPYING, OPENSSL-LICENSE.txt}
+#                    README.md, README-windows.md, LICENSE, trust\
+#                eid-token-test-windows-x86 (holds eid-token-test-windows-x86.zip) — command-line tool only, for 32-bit hosts:
+#                  eid-token-test-windows-x86/
+#                    eid-token-check\{eid-token-check.exe + .NET runtime (win-x86), opensc-pkcs11.dll (x86), COPYING, OPENSSL-LICENSE.txt}
 #                    README.md, README-windows.md, LICENSE, trust\
 #
 # Reusable: called by ci.yml (every pull request, behind the `gate` check) and release.yml (manual release from main) —
@@ -44,8 +48,9 @@ jobs:
         shell: powershell
         working-directory: windows
     env:
-      # windows/third_party/opensc/README.md (OpenSC 0.26.1 x64 release DLL).
+      # windows/third_party/opensc/README.md (OpenSC 0.26.1 x64 and x86 release DLLs).
       OPENSC_PKCS11_SHA256: 6C1EB3705A477FBEC73CF007B6F868C77CB8A58B902FAB9F6D884570C9C4E68E
+      OPENSC_PKCS11_X86_SHA256: 5FAA2ABF95485A14AEFB4278ED28EA0C5B2B67009A5FC05A65126E9E9E27F427
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,13 +92,16 @@ jobs:
           if (Test-Path $out) { Remove-Item $out -Recurse -Force }
           dotnet publish src/EidTokenTest.App/EidTokenTest.App.csproj -c Release -p:Platform=x64 -p:DebugType=none -p:DebugSymbols=false @($env:VERSION_PROPS -split ' ' | Where-Object { $_ }) -o $out
           if ($LASTEXITCODE -ne 0) { throw "dotnet publish (app) failed (exit $LASTEXITCODE)" }
-      - name: publish eid-token-check (self-contained, win-x64)
+      - name: publish eid-token-check (self-contained, win-x64 and win-x86)
         run: |
           $cli = Join-Path $env:RUNNER_TEMP 'eid-token-test\eid-token-check'
           dotnet publish src/EidTokenTest.Cli/EidTokenTest.Cli.csproj -c Release -r win-x64 --self-contained true -p:DebugType=none -p:DebugSymbols=false @($env:VERSION_PROPS -split ' ' | Where-Object { $_ }) -o $cli
           if ($LASTEXITCODE -ne 0) { throw "dotnet publish (cli) failed (exit $LASTEXITCODE)" }
+          $cli86 = Join-Path $env:RUNNER_TEMP 'eid-token-test-x86\eid-token-check'
+          dotnet publish src/EidTokenTest.Cli/EidTokenTest.Cli.csproj -c Release -r win-x86 --self-contained true -p:DebugType=none -p:DebugSymbols=false @($env:VERSION_PROPS -split ' ' | Where-Object { $_ }) -o $cli86
+          if ($LASTEXITCODE -ne 0) { throw "dotnet publish (cli, win-x86) failed (exit $LASTEXITCODE)" }
           # Debug symbols a referenced project or package still left behind are not shipped.
-          Get-ChildItem (Join-Path $env:RUNNER_TEMP 'eid-token-test') -Recurse -File -Filter *.pdb | ForEach-Object {
+          Get-ChildItem (Join-Path $env:RUNNER_TEMP 'eid-token-test'), (Join-Path $env:RUNNER_TEMP 'eid-token-test-x86') -Recurse -File -Filter *.pdb | ForEach-Object {
             Write-Host "not shipped: $($_.FullName)"
             Remove-Item $_.FullName
           }
@@ -104,10 +112,10 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           $core = ($env:VERSION -split '-')[0]
-          $out = Join-Path $env:RUNNER_TEMP 'eid-token-test'
           # The managed assemblies carry the version resource (the apphost .exe next to each only starts them).
-          foreach ($dll in 'eid-token-test.dll', 'eid-token-check\eid-token-check.dll') {
-            $path = Join-Path $out $dll
+          foreach ($dll in 'eid-token-test\eid-token-test.dll', 'eid-token-test\eid-token-check\eid-token-check.dll',
+                           'eid-token-test-x86\eid-token-check\eid-token-check.dll') {
+            $path = Join-Path $env:RUNNER_TEMP $dll
             if (-not (Test-Path $path)) { throw "missing in package: $dll" }
             $v = (Get-Item $path).VersionInfo
             $product = ($v.ProductVersion -split '\+')[0]
@@ -123,6 +131,31 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "--help exit $LASTEXITCODE" }
           & $exe --module (Join-Path (Split-Path $exe) 'opensc-pkcs11.dll') --login --json | Out-Host
           if ($LASTEXITCODE -ne 2) { throw "usage error: exit $LASTEXITCODE (2 expected)" }
+          & $exe --module (Join-Path $env:RUNNER_TEMP 'missing.dll') --json | Out-Host
+          if ($LASTEXITCODE -ne 3) { throw "missing module: exit $LASTEXITCODE (3 expected)" }
+          $global:LASTEXITCODE = 0
+      # The x86 tool is a 32-bit process (on windows-latest it runs under WOW64) and must really LOAD the x86 module:
+      # without a token that is «Токен олдсонгүй» (exit 3) — a module that failed to load reports its load error instead.
+      - name: smoke test eid-token-check (x86)
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'eid-token-test-x86\eid-token-check'
+          $exe = Join-Path $dir 'eid-token-check.exe'
+          foreach ($f in 'eid-token-check.exe', 'opensc-pkcs11.dll') {
+            $b = [IO.File]::ReadAllBytes((Join-Path $dir $f))
+            $machine = [BitConverter]::ToUInt16($b, [BitConverter]::ToInt32($b, 0x3c) + 4)
+            Write-Host ("{0}: PE machine 0x{1:x}" -f $f, $machine)
+            if ($machine -ne 0x14c) { throw "$f is not i386 (0x14c)" }
+          }
+          & $exe --help | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "--help exit $LASTEXITCODE" }
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          # «Токен олдсонгүй» (CliRunner.NoToken), spelled by code point so the script file's encoding does not matter.
+          $noToken = -join ([char[]](0x0422, 0x043E, 0x043A, 0x0435, 0x043D, 0x20, 0x043E, 0x043B, 0x0434, 0x0441, 0x043E, 0x043D, 0x0433, 0x04AF, 0x0439))
+          $json = (& $exe --module (Join-Path $dir 'opensc-pkcs11.dll') --json) -join ''
+          $code = $LASTEXITCODE
+          Write-Host "exit $code`: $json"
+          $tokens = $code -in 0, 1 -and $json -like '*"tokens"*'
+          if (-not ($tokens -or ($code -eq 3 -and $json -eq ('{"error":"' + $noToken + '"}')))) { throw "x86 module did not load in the x86 process" }
           & $exe --module (Join-Path $env:RUNNER_TEMP 'missing.dll') --json | Out-Host
           if ($LASTEXITCODE -ne 3) { throw "missing module: exit $LASTEXITCODE (3 expected)" }
           $global:LASTEXITCODE = 0
@@ -142,10 +175,22 @@ jobs:
             $hash = (Get-FileHash (Join-Path $out $dll) -Algorithm SHA256).Hash
             if ($hash -ne $env:OPENSC_PKCS11_SHA256) { throw "$dll SHA-256 mismatch: $hash" }
           }
-          Copy-Item ..\README.md (Join-Path $out 'README.md')
-          Copy-Item README.md (Join-Path $out 'README-windows.md')
-          Copy-Item ..\LICENSE (Join-Path $out 'LICENSE')
-          Copy-Item ..\trust (Join-Path $out 'trust') -Recurse
+          # x86 package: the same checks for its single folder.
+          $out86 = Join-Path $env:RUNNER_TEMP 'eid-token-test-x86'
+          foreach ($f in 'eid-token-check\eid-token-check.exe', 'eid-token-check\opensc-pkcs11.dll', 'eid-token-check\COPYING',
+                         'eid-token-check\OPENSSL-LICENSE.txt') {
+            if (-not (Test-Path (Join-Path $out86 $f))) { throw "missing in x86 package: $f" }
+          }
+          $forbidden = Get-ChildItem $out86 -Recurse -File | Where-Object { $_.Name -in @('pkcs15-init.exe', 'pkcs15-tool.exe', 'pkcs11-tool.exe', 'opensc.dll') -or $_.Name -like '*label*.exe' -or $_.Extension -in @('.profile', '.pdb') }
+          if ($forbidden) { throw ("forbidden files in x86 package: " + ($forbidden.FullName -join ', ')) }
+          $hash = (Get-FileHash (Join-Path $out86 'eid-token-check\opensc-pkcs11.dll') -Algorithm SHA256).Hash
+          if ($hash -ne $env:OPENSC_PKCS11_X86_SHA256) { throw "x86 eid-token-check\opensc-pkcs11.dll SHA-256 mismatch: $hash" }
+          foreach ($o in $out, $out86) {
+            Copy-Item ..\README.md (Join-Path $o 'README.md')
+            Copy-Item README.md (Join-Path $o 'README-windows.md')
+            Copy-Item ..\LICENSE (Join-Path $o 'LICENSE')
+            Copy-Item ..\trust (Join-Path $o 'trust') -Recurse
+          }
           Get-ChildItem $out -File | Select-Object Name, Length | Format-Table -AutoSize
           Get-ChildItem (Join-Path $out 'eid-token-check') -File -Filter 'eid-token-check*' | Select-Object Name, Length | Format-Table -AutoSize
       # The PUBLISHED app from a clean folder: main window, "main page loaded" in its log, via UI Automation the three
@@ -179,16 +224,24 @@ jobs:
       - name: zip
         run: |
           $stage = Join-Path $env:RUNNER_TEMP 'stage'
-          $zip = Join-Path $env:RUNNER_TEMP 'eid-token-test-windows-x64.zip'
           if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
-          if (Test-Path $zip) { Remove-Item $zip -Force }
           New-Item -ItemType Directory $stage | Out-Null
-          Copy-Item (Join-Path $env:RUNNER_TEMP 'eid-token-test') (Join-Path $stage 'eid-token-test-windows-x64') -Recurse
-          Compress-Archive -Path (Join-Path $stage 'eid-token-test-windows-x64') -DestinationPath $zip
-          Get-Item $zip | Select-Object Name, Length | Format-Table -AutoSize
+          foreach ($p in @(@('eid-token-test', 'eid-token-test-windows-x64'), @('eid-token-test-x86', 'eid-token-test-windows-x86'))) {
+            $zip = Join-Path $env:RUNNER_TEMP "$($p[1]).zip"
+            if (Test-Path $zip) { Remove-Item $zip -Force }
+            Copy-Item (Join-Path $env:RUNNER_TEMP $p[0]) (Join-Path $stage $p[1]) -Recurse
+            Compress-Archive -Path (Join-Path $stage $p[1]) -DestinationPath $zip
+            Get-Item $zip | Select-Object Name, Length | Format-Table -AutoSize
+          }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: eid-token-test-windows-x64
           path: ${{ runner.temp }}/eid-token-test-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eid-token-test-windows-x86
+          path: ${{ runner.temp }}/eid-token-test-windows-x86.zip
           if-no-files-found: error
           retention-days: 30
